@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Short-Pay Resolver — AI PM Prototype</title>
+<style>
+@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02FF,U+1E00-1EFF,U+20A0-20C0}
+@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2190-2193,U+2212}
+@font-face{font-family:"TASA Orbiter";font-weight:600;font-display:swap;src:url(fonts/tasa-orbiter-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+20A0-20C0}
+@font-face{font-family:"TASA Orbiter";font-weight:600;font-display:swap;src:url(fonts/tasa-orbiter-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:"TASA Orbiter";font-weight:700;font-display:swap;src:url(fonts/tasa-orbiter-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+20A0-20C0}
+@font-face{font-family:"TASA Orbiter";font-weight:700;font-display:swap;src:url(fonts/tasa-orbiter-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+/* Sizes measured from the Smart Collect screenshot: text and tabs 14, buttons and table heads 12, section title 18 */
+:root{color-scheme:light;--ink:#050505;--text:#292f32;--mute:#5a666e;--line:#e2e8ea;--tab:#528ff0;--page:#f7f7f7;--blue:#1364f1;--link:#0e54cd;
+--green:#00663a;--greenbg:#e1eee7;--amber:#6e4a00;--amberbg:#fcf3d2;--bluebg:#eaf1fe;--bluefg:#0e4bb8;--greybg:#eeefef;--red:#a1230f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{height:100dvh}
+body{margin:0;background:#000;color:var(--text);font:400 14px/20px Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;
+-webkit-user-select:none;user-select:none;cursor:default;caret-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text;cursor:text;caret-color:auto}
+h1,h2,h3,p,table,dl,dd,ol{margin:0;padding:0}ol{list-style:none}
+h1,h2,.big{font-family:"TASA Orbiter",Inter,sans-serif;color:var(--ink)}
+h1{font-size:18px;line-height:24px;font-weight:600}h2{font:600 14px/20px Inter,sans-serif;color:#58666e}
+h3{font-size:14px;line-height:20px;font-weight:600;color:var(--ink)}
+.big{font-size:22px;line-height:28px;font-weight:700;font-variant-numeric:tabular-nums}
+small,.sm{font-size:12px;line-height:18px;color:var(--mute)}b{font-weight:600;color:var(--ink)}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px;border:1px solid #cfdadd;border-radius:8px;background:#fff;color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap}
+.btn:hover{background:#f3f4f4}.btn.p{background:linear-gradient(#2b73f3,var(--blue) 40%);border-color:#0f55d0;color:#fff}.btn.p:hover{background:#0f55d0}
+.btn:disabled,.btn.p:disabled{background:#6b767d;border-color:#6b767d;color:#fff;cursor:not-allowed}
+.btn.p[aria-busy=true]{background:#0f55d0;border-color:#0f55d0;cursor:default}
+.lk{border:0;background:none;padding:8px 0;color:var(--link);font-weight:500}.lk:hover{text-decoration:underline}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px 20px}
+.panel{background:#fff;border:1px solid var(--line)}.pt{display:flex;flex-wrap:wrap;justify-content:space-between;border-bottom:1px solid var(--line)}.tabrow{display:flex;gap:32px;padding:0 28px;overflow-x:auto}
+.tabrow button,.tabrow span{flex:none;height:53px;padding:0;border:0;border-bottom:2px solid transparent;background:none;display:flex;align-items:center;font-weight:600;color:#555;white-space:nowrap}.tabrow .on{color:#3f7fe6;border-color:var(--tab)}.tabrow .no{color:#8a9399}.tabrow button:hover{color:#3f7fe6}
+.pr{display:flex;align-items:center;gap:8px 26px;padding:0 20px}.pr .lk{color:#3f7fe6;font-weight:400;display:flex;align-items:center;gap:6px}.pb{padding:24px 20px}.pb>*+*{margin-top:16px}
+.flt{display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px 26px}.flt label{display:block;font-weight:600;color:#58666e}.flt input,.flt select{display:block;width:184px;height:30px;margin-top:5px;padding:0 10px;border:1px solid #cfdadd;border-radius:2px;background:#fff;font:400 13px/18px Inter,sans-serif;color:#555}.flt input:focus,.flt select:focus{outline:0;border-color:var(--tab)}
+.pb>#flt{margin-top:0}#flt+.t{margin-top:28px}.fb{display:flex;gap:5px}.fb button{height:30px;padding:0 11px;border:0;border-radius:2px;font-size:12px;background:#f0f0f0;color:#58666e}.fb .s{background:#2a7df0;color:#fff;font-weight:700}
+.none{text-align:center;padding:56px 16px;color:#58666e}.crumb{font-size:12px;line-height:18px;color:var(--mute)}h1.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.chip{display:inline-block;border-radius:99px;padding:2px 8px;font-size:12px;line-height:18px;font-weight:500;white-space:nowrap;background:var(--greybg);color:#3e474c}
+.g{background:var(--greenbg);color:var(--green)}.y{background:var(--amberbg);color:var(--amber)}.u{background:var(--bluebg);color:var(--bluefg)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.sb{justify-content:space-between}.col{display:flex;flex-direction:column;gap:12px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+/* top bar */
+header{flex:none;min-height:54px;display:flex;flex-wrap:wrap;align-items:center;padding:0 16px 0 22px;color:#c6cacd}
+header .logo{width:276px;flex:none}.tabs{flex:1;display:flex;height:54px}
+.tabs span{display:flex;align-items:center;gap:6px;padding:0 13px;font-weight:500;white-space:nowrap}
+.tabs .on{color:#fff;font-weight:600;background:radial-gradient(ellipse 60% 90% at 50% 100%,#0a327a,transparent);box-shadow:inset 0 -1px #b9d2ff}
+.find{width:362px;height:38px;flex:0 0 362px;display:flex;align-items:center;gap:12px;padding:0 13px;border:1px solid #303336;border-radius:8px;background:#1a1c1e;color:#8d959a;white-space:nowrap;overflow:hidden}
+.sq{width:36px;height:38px;flex:none;margin-left:8px;border-radius:8px;border:1px solid #303336;background:#1a1c1e;color:#fff;display:grid;place-items:center}.sq:last-of-type{background:#303336}
+/* shell */
+#shell{flex:1;min-height:0;margin:0 6px;background:var(--page);border-radius:12px 12px 0 0;display:flex;overflow:hidden}
+nav{width:264px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column}
+nav .l{flex:1;overflow:auto;padding:10px 8px}nav .f{flex:none;border-top:1px solid var(--line);padding:8px}
+.it{width:100%;height:40px;margin-bottom:2px;padding:0 12px;border:0;border-radius:8px;background:none;display:flex;align-items:center;gap:8px;color:var(--text);text-align:left;white-space:nowrap}
+.it.on{background:#e7e8e8;color:var(--ink);font-weight:600}button.it:hover{background:#ececed}button.it.on:hover{background:#e0e1e1}
+.it .chip{font-size:10px;line-height:14px;padding:1px 6px}.gh{font-size:10px;line-height:14px;color:var(--mute);padding:14px 12px 8px}
+#main{flex:1;display:flex;flex-direction:column}
+#view{flex:1;overflow:auto;padding:26px 20px 72px;outline:0}.bar #view{padding-bottom:26px}
+#bar{flex:none;background:#fff;border-top:1px solid var(--line);padding:12px 20px}#bar:empty{display:none}
+.enter{animation:en .22s ease-out}@keyframes en{from{opacity:0}}
+/* queue */
+table{width:100%;border-collapse:separate;border-spacing:0}th{font-size:12px;line-height:18px;font-weight:500;color:#616d75;background:var(--page);text-align:left;padding:9px 12px;white-space:nowrap;border:1px solid #e1e2e3;border-width:1px 0}th:first-child{border-left-width:1px;border-radius:12px 0 0 12px}th:last-child{border-right-width:1px;border-radius:0 12px 12px 0}
+td{padding:0 12px;height:48px;border-bottom:1px solid #eef1f2;white-space:nowrap}.id{color:var(--link);font-weight:500}th.num{text-align:right}
+.t{overflow-x:auto}tr.go{cursor:pointer}tr.go *{cursor:pointer}tr.go:hover td{background:#f3f7ff}.off td{color:var(--mute)}.off .id{color:var(--mute);font-weight:400}
+/* case + review */
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:16px}.two.r{grid-template-columns:minmax(0,8fr) minmax(0,5fr)}
+dl div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}dd{font-variant-numeric:tabular-nums}
+textarea{width:100%;flex:1;resize:none;border:1px solid #c3cbd0;border-radius:8px;background:#fff;color:var(--text);font:400 14px/22px Inter,sans-serif;padding:12px 14px}
+.msg{flex:1;min-height:120px;background:var(--page);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:16px;line-height:26px;color:var(--ink)}textarea.r{min-height:290px}
+.note{background:var(--amberbg);color:var(--amber);border-radius:8px;padding:6px 12px;font-size:12px;line-height:18px;font-weight:500}
+/* claims */
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));gap:16px}.claim{padding:16px 20px;display:flex;flex-direction:column;gap:10px}
+.claim .q{font-size:14px;font-weight:600;color:var(--ink)}.claim hr{width:100%;border:0;border-top:1px solid var(--line);margin:0}.claim .end{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.claim .r p{font-size:13px;line-height:20px}
+.v{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:6px}.v div{border:1px solid var(--line);border-radius:8px;background:#fff;padding:2px 5px 5px}
+.v button{width:100%;height:30px;border:0;background:none;padding:0 2px;font-size:12px;font-weight:600;color:var(--mute);text-align:left;white-space:nowrap}
+.v label{display:flex;align-items:center;height:34px;border:1px solid #c3cbd0;border-radius:6px;background:#fff;padding-left:8px;color:var(--mute)}
+.v input{width:100%;height:100%;border:0;background:none;outline:0;padding:0 4px;font:600 14px/20px Inter,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}.v label:focus-within{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.v .a{background:var(--greenbg);border-color:#8fc3a8}.v .a button{color:var(--green)}.v .r{background:var(--bluebg);border-color:#a3c1f8}.v .r button{color:var(--bluefg)}.v .p{background:var(--amberbg);border-color:#e0c877}.v .p button{color:var(--amber)}
+.why{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mute)}.why select{flex:1;height:32px;border:1px solid #c3cbd0;border-radius:6px;background:#fff;color:var(--text);padding:0 8px;font-size:12px}
+.err{font-size:12px;line-height:18px;font-weight:600;color:var(--red)}
+.tot{display:flex;flex-wrap:wrap;gap:4px 32px}.tot p{font-size:18px;line-height:22px;font-weight:700;font-variant-numeric:tabular-nums}
+/* ledger */
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.split>div{padding:14px 20px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}.split .big{margin-top:2px}
+.led{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px}
+.done{display:flex;align-items:center;gap:12px;background:var(--greenbg);border:1px solid #8fc3a8;border-radius:12px;padding:12px 20px;color:#00472a}.done b{color:#00472a}.done svg{width:20px;height:20px;color:#008a4e}
+.code{background:var(--page);border-radius:8px;padding:8px 12px;font-size:12px;line-height:18px}
+.tl li{display:flex;gap:10px;padding-bottom:12px;position:relative;color:var(--mute)}.tl li:last-child{padding:0}.tl li:not(:last-child)::before{content:"";position:absolute;left:8.5px;top:20px;bottom:0;width:1px;background:#cfd3d6}
+.dot{width:18px;height:18px;margin-top:1px;flex:none;border-radius:50%;border:1.5px solid #b9c0c4;background:#fff;display:grid;place-items:center}
+.ok .dot{background:#008a4e;border-color:#008a4e;color:#fff}.dot svg{width:11px;height:11px;stroke-width:3.5}.tl .ok,.tl .now{color:var(--ink)}
+.spin{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:sp .7s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
+.now .dot{border:0;color:var(--blue)}
+/* reviewer guide */
+#guide{padding:12px 28px 14px;background:#f1f6fd;border-bottom:1px solid var(--line);color:#58666e}.gt{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.gt span{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#3f7fe6}.gt button{border:0;background:none;width:32px;height:32px;margin:-4px -8px -4px 0;border-radius:6px;display:grid;place-items:center}.gt button:hover{background:#dfeafb}
+.gc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 28px}.gc h3{font-size:14px;color:#0d2366}#guide small{display:block;margin-top:8px}#scope{margin-top:6px;font-size:12px;line-height:18px}#scope summary{display:inline-block;cursor:pointer;color:#3f7fe6;font-weight:600;padding:3px 0}#scope summary::before{content:"+";display:inline-block;width:14px}#scope[open] summary::before{content:"\2212"}#scope div{display:grid;gap:4px;max-width:760px;padding-top:2px}
+/* activity strip, in the place of the dashboard's slim notice row under the tabs */
+.act{display:flex;align-items:center;gap:8px 20px;padding:9px 28px;background:#f8f9fb;border-bottom:1px solid var(--line);font-size:12px;line-height:18px;color:var(--mute)}.act b{color:#58666e;flex:none}.act ol{display:flex;flex-wrap:wrap;gap:6px 0}
+.act li{display:flex;align-items:center;gap:7px;white-space:nowrap}.act li:not(:last-child)::after{content:"";width:28px;margin:0 10px 0 5px;border-top:1px dotted #a9b3b8}.act .dot{width:14px;height:14px;margin:0}.act .dot svg{width:9px;height:9px}
+.act .ok{color:var(--text)}.act .now{color:var(--bluefg);font-weight:600}.act .now .dot{border:4px solid var(--blue)}.act .now .dot:has(.spin){border:0}.act .spin{width:14px;height:14px}
+@media(max-width:1023px){.act{align-items:flex-start;padding:9px 26px}}@media(max-width:560px){.act{display:block;padding:10px 16px}.act ol{display:grid;gap:4px;margin-top:4px}.act li::after{display:none}}
+/* product tour: sizes and colours measured from the Smart Collect tour screenshots */
+.slide{max-width:1186px;min-height:541px;margin:0 auto;background:#fff;border:1px solid #e7eaec;border-radius:3px;box-shadow:0 1px 3px #0000000f;color:#58666e}
+.slide h1,.slide h2{font-family:Inter,sans-serif;color:#0d2366}.intro{display:grid;grid-template-columns:1fr 1fr}.art{background:#f4fdff;overflow:hidden;position:relative}.art svg{position:absolute;inset:0;width:100%;height:100%}
+.say{padding:40px 64px;display:flex;flex-direction:column;justify-content:center}.by{display:flex;align-items:center;gap:12px;font-size:16px;line-height:24px;font-weight:600;color:#0d2366}.by::before{content:"";width:42px;height:2px;background:#2cca74}
+.say h1{font-size:40px;line-height:48px;font-weight:600;margin:22px 0 8px}.lead{font-size:18px;line-height:24px}
+.say ul{list-style:none;margin:44px 0 32px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-size:16px;line-height:20px}.say li+li{border-left:1px solid #d3dfe0;padding-left:20px}.say li{padding-right:14px}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:49px;padding:0 20px;border:0;border-radius:3px;background:#3b80ee;color:#fff;font-size:16px;font-weight:600;white-space:nowrap}.cta:hover{background:#2a6fdd}.say .cta{align-self:flex-end}
+.great{padding:68px 64px 64px}.great h1{font-size:32px;line-height:40px;font-weight:400}.perks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:19px;margin:45px 20px 38px}
+.perks>div{min-height:234px;padding:16px 17px 24px;border-radius:4px;box-shadow:0 2px 6px #0d23661a;background:linear-gradient(150deg,transparent 0 0),linear-gradient(161deg,#f1f6fd 62%,#f7fafe 62.2%)}.perks svg{display:block;width:46px;height:46px;margin-bottom:8px}
+.perks h2{font-size:16px;line-height:24px;font-weight:600}.perks p{font-size:14px;line-height:20px}
+.nav2{display:flex;justify-content:flex-end;align-items:center;gap:36px}.nav2 .cta{width:130px}.back{border:0;background:none;padding:12px 0;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;color:#58666e}.back:hover{color:#0d2366}
+.dots{display:flex;justify-content:center;margin-top:18px}.dots button{width:14px;height:24px;border:0;background:none;padding:0;display:grid;place-items:center}.dots button::before{content:"";width:9px;height:9px;border-radius:50%;border:1px solid #528ff0;background:#fff}.dots [aria-current]::before{background:#528ff0}
+.skip{display:block;margin:2px auto 0;padding:4px 12px;border:0;background:none;font-size:16px;line-height:24px;font-weight:600;color:#528ff0}.skip:hover{text-decoration:underline}
+@media(max-width:1240px){.say{padding:32px}.great{padding:40px 32px}.perks{margin-inline:0}}
+@media(max-width:760px){.intro{grid-template-columns:minmax(0,1fr)}.art{aspect-ratio:593/541}}
+@media(max-width:860px){.perks{grid-template-columns:minmax(0,1fr)}.perks>div{min-height:0}}
+@media(max-width:560px){.say{padding:24px 20px}.say h1{font-size:30px;line-height:38px}.great{padding:28px 16px}.great h1{font-size:26px;line-height:34px}.say ul{grid-template-columns:minmax(0,1fr);gap:12px;margin:28px 0}.say li+li{border:0;padding:0}}
+/* overlay */
+dialog{border:0;border-radius:16px;padding:28px;width:400px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;color:var(--text);box-shadow:0 24px 60px #0005}dialog::backdrop{background:#0b121866}
+dialog[open]{animation:en .22s ease-out}.tick{width:56px;height:56px;margin:0 auto 14px;border-radius:50%;background:#008a4e;color:#fff;display:grid;place-items:center;animation:pop .35s ease-out}.tick svg{width:28px;height:28px;stroke-width:3}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.1)}}
+.rc{text-align:center}.rc .big{font-size:28px}.rc dl{text-align:left;margin:18px 0}.rc .btn{width:100%}
+#toast{position:fixed;left:50%;top:66px;transform:translate(-50%,-16px);opacity:0;pointer-events:none;transition:.25s;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);background:#00663a;color:#fff;font-weight:500;padding:12px 18px;border-radius:10px;box-shadow:0 8px 28px #0004;z-index:9}#toast.hold{background:#58666e}#toast.on{opacity:1;transform:translate(-50%,0)}
+#pill{position:fixed;right:22px;bottom:20px;height:44px;padding:0 20px;border:0;border-radius:22px;background:#324664;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px #0004;z-index:4}#pill:hover{background:#3b5377}.inner #pill{right:auto;left:26px;bottom:80px;height:36px;padding:0 16px}
+[hidden]{display:none!important}
+.menu,.hm,#veil{display:none}
+@media(max-width:1340px){header{flex-wrap:nowrap}header .find{flex:1 1 0;max-width:362px;margin-left:auto}header .tabs{flex:none}header .tabs span{flex:none}header .logo{width:150px}nav{width:236px}.tabs span{padding:0 8px}}
+/* Half-screen: same arrangement as the real dashboard at this width */
+@media(max-width:1023px){header{padding:0 14px;flex-wrap:wrap}.tabs,header .logo{display:none}.menu{display:grid;margin:0 12px 0 0;cursor:pointer}.menu svg{width:18px;height:18px}.hm{display:flex;flex:1;height:54px;align-items:center;gap:6px;border:0;background:none;color:#5f9bff;font-weight:500;padding:0}
+.sq{margin-left:8px}.sq.w{background:#fff;color:#1a1c1e;border-color:#fff}header .find{max-width:none;order:9;flex:0 0 calc(100% + 24px);margin:0 -12px 7px;width:auto;background:#fff;border-color:#dee1e3;color:#a6adb1}
+#shell{margin:0;border-radius:0}nav{position:fixed;z-index:8;top:0;bottom:0;left:0;width:264px;background:var(--page);transform:translateX(-100%);visibility:hidden;transition:.2s}.nav nav{transform:none;visibility:visible;box-shadow:0 0 40px #0006}.nav #veil{display:block;position:fixed;inset:0;background:#0b121866;z-index:7}
+#view{padding:26px 12px 72px}.bar #view{padding-bottom:60px}.pr{flex:1 0 100%;flex-wrap:wrap;background:#f8f9fb;padding:12px 26px;border-top:1px solid #f0f3f5}.three,.two,.two.r{grid-template-columns:minmax(0,1fr)}.inner #pill{left:auto;right:148px;top:10px;bottom:auto}.claim .end{margin-top:0}.claim .r{min-height:0}}
+@media(max-width:560px){.flt label,.flt input,.flt select{width:100%}.flt label{flex:1 1 130px}.tabrow{padding:0 16px;gap:22px}.pb{padding:16px 12px}.pr{padding:10px 16px}.sq.w,.sq{display:none}.menu{display:grid}.inner #pill{right:14px}#bar{padding:10px 12px}}
+@media(max-width:860px){.gc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){#guide{padding:10px 16px 12px}.chip{white-space:normal}.lk{text-align:left}.card{padding:14px 16px}.claim{padding:14px 16px}
+#bar .btn{flex:1 1 auto}#bar .sb>.row{flex:1 1 100%}}
+/* phones: the guide already tells this story, so show one of the two */
+@media(max-width:560px){.act:has(+#guide){display:none}}
+/* phones: each table row becomes a small card, so the button is never off screen */
+@media(max-width:640px){.t thead{display:none}.t tbody,.t table{display:block}.t tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid #e6eaec}.t td{display:block;height:auto;padding:0;border:0;white-space:normal}.t td:empty{display:none}.t td:first-child{order:1}.t td.num{order:2;font-weight:600;color:var(--ink)}.t td:nth-child(2){order:3;grid-column:1/-1}.t td{order:4;grid-column:1/-1}.t td:first-child,.t td.num{grid-column:auto}.t td .btn{width:100%;margin-top:6px}}
+@media(max-width:360px){.tabrow{gap:16px;padding:0 12px}.pb{padding:14px 10px}#view{padding-inline:8px}.v{grid-template-columns:minmax(0,1fr)}.v div{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;padding:4px 6px}.say h1{font-size:26px;line-height:32px}.nav2{gap:18px}dialog{padding:20px}}
+@media(max-width:359px){header{padding:0 8px}header .find{margin:0 -6px 7px;flex-basis:calc(100% + 12px)}}
+/* phones: the help button moves into the header so it never covers the page */
+@media(max-width:640px),(max-width:1023px) and (max-height:480px){#pill{top:10px;bottom:auto;right:148px;height:36px;padding:0 16px;box-shadow:none}}
+@media(max-width:560px){#pill{right:14px}}@media(max-width:359px){#pill,.inner #pill{padding:0 12px}}
+/* phones: keep the bottom buttons clear of rounded screen corners and the home bar. The fixed minimums matter: inside an embedded page the safe-area values are 0 */
+@media(max-width:640px),(max-width:1023px) and (max-height:480px){#bar{padding:12px max(20px,env(safe-area-inset-right)) max(30px,calc(env(safe-area-inset-bottom) + 10px)) max(20px,env(safe-area-inset-left))}nav .f{padding-bottom:max(30px,calc(env(safe-area-inset-bottom) + 10px))}#view{padding-bottom:max(48px,calc(env(safe-area-inset-bottom) + 24px))}.bar #view{padding-bottom:24px}}
+@media(max-width:1023px) and (max-height:480px){header .find{display:none}#bar{padding:8px max(28px,env(safe-area-inset-right)) max(22px,calc(env(safe-area-inset-bottom) + 6px)) max(28px,env(safe-area-inset-left))}.tot p{font-size:16px;line-height:18px}#view{padding-top:12px}}
+@media(pointer:coarse){.btn,.fb button,.v label{min-height:44px}.v button{min-height:40px}.v input,textarea,select,.flt input{font-size:16px!important}}
+@media(prefers-reduced-motion:reduce){.enter,.tick,dialog[open]{animation:none}#toast,nav{transition:none}.spin{animation-duration:2s}}
+</style>
+</head>
+<body>
+<header><button class="sq menu" data-do="menu" aria-label="Open menu" id="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg></button><button class="hm" data-do="queue"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.4a1.5 1.5 0 0 1 .5-1.1l6.5-5.9a1.5 1.5 0 0 1 2 0l6.5 5.9a1.5 1.5 0 0 1 .5 1.1V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><path d="M9.5 21v-7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v7" /></svg>Home</button><div class="logo"><svg role="img" aria-label="Razorpay" width="119" height="34" viewBox="0 0 150 42" style="display: block"><g transform="translate(1.6 6.4) scale(1.02)"><path fill="#3395ff" d="M22.436 0l-11.91 7.773-1.174 4.276 6.625-4.297L11.65 24h4.391l6.395-24z"/><path fill="#ffffff" d="M14.26 10.098L3.389 17.166 1.564 24h9.008l3.688-13.902Z"/></g><path fill="#ffffff" fill-rule="evenodd" d="M96.4 35.9C95.9 35.7 95.9 35.3 96.5 33.7C96.7 33.2 96.9 32.3 97.0 31.8C97.1 31.3 97.3 30.4 97.5 29.9C97.7 29.4 97.9 28.5 98.0 28.0C98.1 27.5 98.3 26.6 98.5 26.1C98.7 25.6 98.9 24.8 99.0 24.3C99.1 23.8 99.3 22.9 99.5 22.4C99.7 21.9 99.9 21.1 100.0 20.6C100.3 19.3 100.6 18.3 101.0 17.9L101.3 17.5L102.4 17.5C103.7 17.5 104.0 17.6 104.2 18.0C104.3 18.2 104.5 18.4 104.5 18.4L104.7 18.5L105.2 18.3C105.5 18.2 106.2 17.9 106.8 17.6L107.7 17.2L108.5 17.1C109.9 16.9 110.4 17.0 111.5 17.7C112.6 18.5 112.9 18.8 113.3 20.2L113.5 20.9L113.5 21.8L113.5 22.6L113.2 24.0C112.9 25.4 112.8 25.6 112.1 26.9C111.3 28.2 110.1 29.5 109.1 30.0C108.8 30.1 108.4 30.4 108.2 30.5C107.6 30.9 107.1 31.0 105.3 31.0C103.8 31.0 103.8 31.0 103.1 30.4C102.9 30.3 102.5 30.1 102.3 30.0L101.9 29.9L101.7 30.0C101.4 30.2 101.2 30.7 101.0 31.9C100.9 32.4 100.7 33.2 100.5 33.7C100.4 34.1 100.2 34.7 100.1 35.0C100.0 35.4 99.9 35.6 99.8 35.8L99.6 36.0L98.1 36.0C97.1 36.0 96.5 36.0 96.4 35.9zM131.2 35.8C131.1 35.7 131.0 35.6 131.0 35.4L131.0 35.2L131.5 34.6C131.8 34.3 132.0 34.0 132.1 33.8C132.2 33.7 132.4 33.4 132.6 33.1C132.8 32.9 133.0 32.6 133.0 32.6C133.0 32.6 133.2 32.3 133.4 32.1C134.0 31.4 134.6 30.4 134.6 30.0C134.7 29.8 134.6 29.3 134.5 28.8C134.4 28.3 134.2 27.5 134.1 26.9C134.1 26.4 133.9 25.5 133.9 24.9C133.8 24.4 133.6 23.5 133.5 22.9C133.4 22.3 133.2 21.5 133.1 21.0C132.8 18.3 132.8 18.1 133.2 17.7L133.4 17.5L134.7 17.5C136.2 17.5 136.5 17.6 136.7 18.0C136.9 18.3 136.9 18.4 137.1 20.1C137.2 21.4 137.6 24.1 137.8 24.5C138.1 25.1 138.6 24.9 139.1 24.1C139.7 23.1 140.1 22.5 140.4 22.1C140.6 21.9 140.9 21.5 141.1 21.2C141.3 20.9 141.6 20.5 141.8 20.2C141.9 20.0 142.1 19.7 142.2 19.6C142.3 19.5 142.6 19.1 142.9 18.7L143.4 18.0L143.9 17.8L144.4 17.5L145.5 17.5L146.6 17.5L146.9 17.7C147.2 18.0 147.1 18.8 146.5 19.3C146.4 19.4 146.1 19.8 145.9 20.1C145.7 20.4 145.5 20.7 145.5 20.7C145.4 20.7 145.3 21.0 145.1 21.2C144.9 21.5 144.7 21.9 144.5 22.1C144.3 22.3 144.1 22.6 144.0 22.8C143.9 22.9 143.7 23.2 143.5 23.5C143.3 23.7 143.1 24.0 143.0 24.2C142.9 24.4 142.7 24.6 142.6 24.8C142.4 25.0 142.1 25.3 142.0 25.6C141.8 25.9 141.5 26.2 141.4 26.4C141.3 26.5 141.1 26.8 141.0 27.0C140.9 27.2 140.7 27.5 140.5 27.8C140.3 28.0 140.1 28.3 139.9 28.6C139.8 28.8 139.6 29.0 139.5 29.1C139.4 29.2 139.2 29.5 139.0 29.8C138.7 30.3 138.3 30.9 137.2 32.4C137.1 32.6 136.8 33.0 136.6 33.3C136.4 33.6 136.1 34.0 136.0 34.2C135.9 34.4 135.7 34.7 135.6 34.8C135.5 34.8 135.3 35.1 135.2 35.3C135.0 35.6 134.7 35.8 134.6 35.9L134.3 36.0L132.9 36.0L131.4 36.0L131.2 35.8zM44.3 31.1C43.3 30.9 42.3 30.3 41.6 29.2C41.0 28.3 41.0 28.1 41.0 26.5C41.0 24.8 41.1 24.1 41.5 23.3C41.7 23.0 41.9 22.5 42.0 22.2C42.1 21.9 42.3 21.5 42.4 21.3C42.5 21.2 42.8 20.8 42.9 20.6C43.6 19.6 45.0 18.4 45.9 18.0C46.2 17.8 46.6 17.6 46.8 17.5C47.5 17.1 49.3 16.9 50.1 17.2C50.5 17.3 51.6 18.0 52.0 18.4C52.2 18.6 52.3 18.7 52.5 18.7L52.8 18.7L53.0 18.2C53.5 17.6 53.6 17.5 55.1 17.5L56.4 17.5L56.7 17.7L56.9 18.0L56.9 18.5C56.9 18.8 56.8 19.1 56.6 19.6C56.3 20.6 56.1 21.1 56.0 22.1C55.9 22.5 55.7 23.2 55.5 23.6C55.4 24.0 55.2 24.6 55.1 25.0C54.8 26.5 54.7 26.9 54.5 27.6C54.3 28.0 54.1 28.7 54.0 29.3C53.8 30.4 53.8 30.6 53.4 30.8L53.1 31.0L51.9 31.0L50.6 31.0L50.3 30.9C50.1 30.8 49.9 30.6 49.7 30.3L49.5 29.9L49.3 29.9C49.1 29.9 48.6 30.1 48.0 30.4L47.0 30.9L46.2 31.0C45.3 31.2 45.2 31.2 44.3 31.1zM23.3 30.9C22.7 30.7 22.8 30.1 23.7 27.5C23.8 27.1 24.0 26.4 24.1 25.9C24.2 25.4 24.4 24.7 24.5 24.3C24.6 24.0 24.8 23.4 24.9 23.0C25.2 21.5 25.3 21.1 25.6 20.4C25.7 20.0 25.9 19.3 26.0 18.7C26.1 18.2 26.3 17.3 26.5 16.8C26.7 16.3 26.9 15.5 27.0 14.9C27.3 13.1 27.7 12.3 28.3 12.1C28.8 11.9 38.4 12.0 38.8 12.2C39.0 12.2 39.5 12.5 39.9 12.8L40.7 13.3L41.1 14.0C41.9 15.4 41.8 16.7 40.9 18.9C40.4 20.0 38.7 21.7 37.7 22.1C36.9 22.4 36.8 22.8 37.4 23.7C37.9 24.3 37.9 24.5 38.0 25.9C38.2 27.7 38.4 29.2 38.6 29.6C39.0 30.7 38.5 31.0 36.3 31.0L35.0 31.0L34.6 30.8L34.3 30.7L34.2 30.4C34.1 30.2 34.1 29.3 34.0 28.5C33.9 26.4 33.7 24.8 33.6 24.6C33.3 24.1 32.7 23.4 32.4 23.3L32.1 23.2L30.7 23.2L29.3 23.2L29.1 23.4C28.7 23.8 28.2 25.1 27.9 26.9C27.8 27.3 27.6 28.0 27.5 28.4C27.3 28.8 27.1 29.4 27.1 29.7C27.0 30.5 26.8 30.8 26.5 30.9C26.2 31.0 23.6 31.0 23.3 30.9zM56.8 30.9C56.2 30.8 56.1 30.3 56.5 29.7C56.6 29.5 56.7 29.1 56.8 28.8C57.0 28.0 57.1 27.9 58.7 26.5C59.1 26.2 59.6 25.8 59.8 25.5C60.1 25.3 60.6 24.9 61.0 24.5C61.4 24.2 61.9 23.8 62.2 23.5C62.4 23.3 63.0 22.8 63.5 22.4C64.6 21.6 64.8 21.4 64.8 21.0C64.8 20.5 64.8 20.5 62.1 20.5L59.7 20.5L59.5 20.2L59.3 20.0L59.4 19.5C59.4 18.9 60.0 17.8 60.4 17.6C60.5 17.5 62.6 17.5 65.5 17.5L70.4 17.5L70.7 17.6C71.1 17.9 71.2 18.8 70.8 19.5C70.7 19.9 70.0 20.7 69.0 21.5C67.4 22.9 66.3 23.9 65.6 24.5C65.2 24.9 64.6 25.4 64.3 25.7C63.9 26.0 63.4 26.4 63.0 26.7C62.6 27.0 62.3 27.3 62.3 27.4L62.2 27.6L62.5 27.8L62.7 28.0L65.3 28.0C67.9 28.0 68.5 28.0 68.7 28.3C68.8 28.5 68.8 29.0 68.5 29.5C68.4 29.7 68.2 30.0 68.2 30.1C68.2 30.3 67.9 30.8 67.7 30.9C67.3 31.0 57.2 31.0 56.8 30.9zM74.5 30.9C74.2 30.8 73.9 30.7 73.3 30.3C73.1 30.1 72.7 29.9 72.6 29.8C72.4 29.7 72.1 29.3 71.8 28.7C71.1 27.6 71.0 27.1 71.1 25.8L71.2 24.9L71.4 24.1C71.6 23.7 71.8 23.0 71.9 22.6C72.1 22.2 72.3 21.7 72.5 21.5C72.7 21.2 72.9 20.9 73.0 20.7C73.2 20.3 74.3 19.3 74.9 18.9C75.2 18.8 75.5 18.5 75.7 18.4C75.8 18.3 76.2 18.1 76.5 18.0C76.9 17.9 77.4 17.7 77.7 17.5C78.5 17.1 80.0 16.9 81.4 17.1L82.2 17.2L83.2 17.7C84.3 18.3 84.7 18.7 85.4 19.7L85.8 20.4L85.9 21.0C86.0 22.0 85.8 23.2 85.4 24.3C85.3 24.7 85.0 25.3 85.0 25.6C84.9 25.8 84.7 26.2 84.5 26.5C84.4 26.7 84.1 27.0 84.0 27.3C83.5 28.1 81.8 29.7 80.9 30.1C80.6 30.2 80.1 30.4 79.7 30.6L79.0 31.0L76.8 31.0C75.7 31.0 74.6 31.0 74.5 30.9zM86.8 30.9C86.2 30.8 86.1 30.3 86.5 29.6C86.7 29.1 86.8 28.8 87.0 27.6C87.1 27.1 87.3 26.5 87.5 26.1C87.8 25.1 87.9 24.9 88.0 23.9C88.1 23.5 88.3 22.7 88.5 22.2C88.7 21.8 88.9 21.0 89.0 20.6C89.4 18.0 89.8 17.5 91.6 17.5C92.7 17.5 93.0 17.6 93.3 18.0C93.5 18.2 93.7 18.3 93.8 18.3C94.1 18.3 95.0 18.0 95.5 17.6C96.1 17.3 96.7 17.1 97.6 17.0C99.0 16.9 99.2 17.3 98.5 19.2C98.0 20.7 97.7 20.9 96.9 20.6C96.3 20.5 96.2 20.5 95.1 20.8L94.1 21.0L93.6 21.5C92.5 22.5 92.2 23.1 91.9 24.3C91.8 24.8 91.6 25.4 91.5 25.7C91.2 26.5 91.2 26.7 91.0 27.8C90.7 29.5 90.2 30.7 89.7 30.9C89.4 31.0 87.2 31.0 86.8 30.9zM117.5 30.9C116.9 30.7 115.6 29.5 115.2 28.7C114.7 27.7 114.8 24.6 115.4 23.4C115.6 23.1 115.8 22.6 115.9 22.2C116.4 21.0 118.3 18.7 119.4 18.2C119.5 18.1 120.0 17.9 120.5 17.6L121.5 17.2L122.2 17.1C123.7 16.9 124.9 17.3 125.8 18.3C126.4 18.9 126.7 18.8 127.1 18.2C127.2 17.9 127.4 17.7 127.5 17.6L127.7 17.5L129.1 17.5L130.4 17.5L130.5 17.6C130.7 17.8 130.9 18.2 130.9 18.5C130.9 18.8 130.9 19.0 130.4 20.2C130.3 20.5 130.1 21.2 130.0 21.7C129.9 22.2 129.7 23.1 129.5 23.6C129.3 24.1 129.1 24.9 129.0 25.5C128.9 26.0 128.7 26.8 128.5 27.2C128.4 27.6 128.2 28.4 128.1 28.9C127.7 31.0 127.6 31.0 125.5 31.0L124.3 31.0L124.1 30.8C124.0 30.7 123.8 30.5 123.7 30.3C123.5 30.0 123.4 29.9 123.3 29.9C123.1 29.9 122.2 30.3 121.8 30.6C121.2 30.9 120.8 31.0 119.2 31.0C118.4 31.0 117.6 30.9 117.5 30.9zM48.6 27.7C49.5 27.2 49.9 26.9 50.3 26.3L50.8 25.6L51.0 25.0C51.1 24.7 51.3 24.1 51.4 23.7L51.7 23.0L51.6 22.4C51.5 21.2 50.5 20.2 49.3 20.3L48.8 20.3L48.0 20.6C47.5 20.9 47.0 21.1 46.7 21.5L46.2 21.9L45.7 22.9C44.8 24.7 44.7 26.4 45.4 27.2C46.1 27.8 46.5 28.0 47.5 28.0L48.2 27.9L48.6 27.7zM78.3 27.9C79.1 27.7 80.6 26.4 80.9 25.7C80.9 25.6 81.2 25.0 81.4 24.5L81.8 23.5L81.8 22.8L81.9 22.1L81.7 21.7C81.6 21.4 81.0 20.8 80.4 20.4L80.1 20.3L79.5 20.3L79.0 20.2L78.1 20.7L77.3 21.1L76.7 21.7L76.2 22.2L75.7 23.3C74.8 25.4 74.9 26.3 75.9 27.3C76.5 28.0 77.3 28.2 78.3 27.9zM106.4 27.8C107.1 27.4 107.9 26.8 108.3 26.3C108.9 25.4 108.9 25.5 109.3 23.0C109.6 21.6 108.6 20.2 107.1 20.2L106.6 20.2L105.8 20.6C104.8 21.1 104.5 21.4 103.9 22.3C103.0 23.7 102.9 24.2 102.9 25.8L103.0 26.6L103.2 27.0C103.8 27.9 105.4 28.3 106.4 27.8zM122.1 27.9C122.5 27.8 123.8 27.0 124.1 26.6C124.2 26.4 124.4 26.1 124.6 26.0C124.7 25.8 124.9 25.4 125.0 25.2C125.0 24.9 125.2 24.3 125.3 23.9C125.8 22.4 125.6 21.6 124.8 20.8C124.3 20.4 124.0 20.2 123.3 20.2L122.8 20.3L122.0 20.6L121.2 21.0L120.6 21.5L120.0 22.1L119.6 23.0C119.0 24.2 118.8 25.8 119.1 26.6C119.5 27.6 120.9 28.2 122.1 27.9zM35.3 19.9C35.5 19.8 35.9 19.6 36.2 19.3L36.8 18.9L37.2 18.1C37.8 16.8 37.7 16.3 36.8 15.8C36.0 15.3 35.4 15.2 33.3 15.2L31.5 15.2L31.3 15.4C31.0 15.6 30.4 17.0 30.0 18.4L29.8 19.3L29.9 19.6C30.2 20.0 30.3 20.0 32.8 20.0C34.4 20.0 35.1 20.0 35.3 19.9z"/></svg></div>
+<div class="tabs"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.4a1.5 1.5 0 0 1 .5-1.1l6.5-5.9a1.5 1.5 0 0 1 2 0l6.5 5.9a1.5 1.5 0 0 1 .5 1.1V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><path d="M9.5 21v-7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v7" /></svg>Razorpay Home</span><span class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4" /><path d="M2 9.500h13" /><path d="M6 15.500h1.500" /><path d="M11 15.500h4" /><path d="M20 3v6.500" /><path d="m17.500 7 2.500 2.500L22.500 7" /></svg>Payments</span><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3 6.500 21" /><path d="m5.500 4 5 7.500" /><path d="m13.500 13.500 5 7" /></svg>Banking+</span><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9V4.500A1.500 1.500 0 0 1 6.500 3h11A1.500 1.500 0 0 1 19 4.500V9" /><path d="M2.500 10.500V19a2 2 0 0 0 2 2h15a2 2 0 0 0 2-2v-8.500" /><path d="m2.500 11 9.500 5.500 9.500-5.500" /><path d="M9 7h6" /><path d="M9.500 10.500h3" /></svg>Payroll <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></span><span>More <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span></div>
+<div class="find" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>Search payment products, settings, and more</div><span class="sq" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4.500L10 4l4.500 16L18 12h4" /></svg></span><span class="sq w" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-32 12 12)"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" /> <path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14" /> <path d="M8 6v8" /></g></svg></span><span class="sq w" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></svg></span></header>
+<div id="shell">
+<div id="veil" data-do="menu"></div><nav aria-label="Products"><div class="l"><div class="it"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.4a1.5 1.5 0 0 1 .5-1.1l6.5-5.9a1.5 1.5 0 0 1 2 0l6.5 5.9a1.5 1.5 0 0 1 .5 1.1V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><path d="M9.5 21v-7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v7" /></svg>Home</div><div class="it"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5 2 8.5 5.5 12" /><path d="M2 8.5h12" /><path d="M18.5 12l3.5 3.5-3.5 3.5" /><path d="M22 15.5H10" /></svg>Transactions</div><div class="it"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 12.5 5 5L15.5 7" /><path d="m12 16 1.5 1.5L22 7" /></svg>Settlements</div><div class="it"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Reports</div>
+<div class="gh">PAYMENT PRODUCTS</div><div class="it"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7h2" /> <path d="M15 7h2a5 5 0 1 1 0 10h-2" /> <line x1="8" x2="16" y1="12" y2="12" /></svg>Payment Links <span class="chip g">New Update</span></div><div class="it"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M20 8V2.5" /><path d="m17.5 5 2.5-2.5L22.500 5" /><path d="M7 13h3.500" /><path d="M7 17h7.500" /></svg>Payment Pages</div><div class="it"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Invoices</div>
+<button class="it on" data-do="queue"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5" /> <path d="M8 3H3v5" /> <path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3" /> <path d="m15 9 6-6" /></svg>Short-Pay Resolver</button></div>
+<div class="f"><div class="it" style="margin:0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></svg>Account &amp; Settings</div></div></nav>
+<div id="main"><main id="view" tabindex="-1"></main><div id="bar"></div></div>
+</div>
+<button id="pill" data-do="tour"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></svg>Demo</button>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script>
+{
+const $ = (q) => document.querySelector(q);
+const ICON = {"x": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M18 6 6 18M6 6l12 12\" /></svg>", "arrow-right": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 12h14\" /><path d=\"m12 5 7 7-7 7\" /></svg>", "check": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\" /></svg>", "circle-check": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m16 9-5.5 5.5L8 12\" /></svg>", "arrow-left": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m12 19-7-7 7-7\" /> <path d=\"M19 12H5\" /></svg>", "lightbulb": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" /> <path d=\"M9 18h6\" /> <path d=\"M10 22h4\" /></svg>"};
+const ic = (n) => ICON[n];
+// Drawn here in the style of the dashboard's own product illustrations.
+const ART = (() => {
+  const up = (x, y) => `transform="matrix(.866 -.5 0 1 ${x} ${y})"`, flat = (x, y) => `transform="matrix(.866 -.5 .866 .5 ${x} ${y})"`;
+  const tile = (x, y, w, t) => `<g ${up(x, y)}><rect x="14" y="-14" width="${w}" height="54" fill="#19cdb4" opacity=".3"/><rect width="${w}" height="54" fill="url(#tl)"/><text x="${w / 2}" y="32" text-anchor="middle" font-family="Inter,sans-serif" font-size="14" font-weight="600" fill="#fff">${t}</text></g>`;
+  const line = (x, y, w, c = '#3a9bf5') => `<rect x="${x}" y="${y}" width="${w}" height="6" rx="3" fill="${c}"/>`;
+  return {
+    scene: `<svg viewBox="0 0 593 541" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A laptop with a buyer message split into Accept, Recover and Needs proof">
+<defs><linearGradient id="sky"><stop stop-color="#0d7cf2"/><stop offset="1" stop-color="#00d0ff"/></linearGradient><linearGradient id="tl" x2="0" y2="1"><stop stop-color="#36d9a4"/><stop offset="1" stop-color="#35b4f5"/></linearGradient><linearGradient id="sc" x2="0" y2="1"><stop stop-color="#2f58d8"/><stop offset="1" stop-color="#22a4fb"/></linearGradient><linearGradient id="kb" x2="1" y2="1"><stop stop-color="#cfd6ea"/><stop offset="1" stop-color="#fbfcff"/></linearGradient></defs>
+<path d="M0 0H258L503 141 437 180 300 100 0 222Z" fill="url(#sky)"/><path d="M437 180 503 141V149L437 188Z" fill="#0c9be8"/>
+<path d="M-10 335 250 185 610 262V292L243 488-10 342Z" fill="#fff"/><path d="M243 488 610 280V288L243 497-10 350V342Z" fill="#dbe9fa"/>
+<path d="M0 352 74 395 0 436Z" fill="#0f7df0"/>
+<g ${flat(74, 402)}><rect width="62" height="62" fill="#ffe88a"/></g>
+<g ${flat(78, 330)}><rect width="240" height="178" rx="8" fill="#5aa9ff"/></g><g ${flat(78, 324)}><rect width="240" height="178" rx="8" fill="url(#kb)"/><rect x="18" y="16" width="204" height="82" rx="4" fill="#fff" opacity=".65"/><rect x="82" y="114" width="78" height="46" rx="4" fill="#fff" opacity=".7"/></g>
+<g ${up(70, 142)}><rect width="246" height="184" rx="10" fill="#16204a"/><rect x="9" y="9" width="228" height="164" rx="4" fill="url(#sc)"/>
+<rect x="44" y="34" width="158" height="112" rx="5" fill="#f4f8ff"/><rect x="44" y="34" width="158" height="12" rx="5" fill="#dfe8fa"/><circle cx="52" cy="40" r="2" fill="#f9606b"/><circle cx="59" cy="40" r="2" fill="#ffc83d"/><circle cx="66" cy="40" r="2" fill="#35d08c"/>
+${line(56, 56, 86)}${line(56, 68, 64)}${line(56, 80, 76)}<rect x="56" y="98" width="42" height="36" rx="3" fill="#35cf9a"/><rect x="102" y="98" width="42" height="36" rx="3" fill="#ff6b78"/><rect x="148" y="98" width="42" height="36" rx="3" fill="#ffc83d"/></g>
+<path d="M88 418 176 468" stroke="#ef3a24" stroke-width="8"/><path d="M85 416 91 420" stroke="#ffc21a" stroke-width="8"/><path d="M174 463 186 474 171 471Z" fill="#f3cf9f"/>
+${tile(400, 244, 100, 'Accept')}${tile(330, 372, 100, 'Recover')}${tile(225, 448, 112, 'Needs proof')}</svg>`,
+    split: `<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="21" cy="25" r="18" fill="#7cc4fd"/><path d="M12 2h28v32l-9 9H21a9 9 0 0 1-9-9Z" fill="#063984"/><g stroke="#fff" stroke-width="1.700"><path d="M17 9h12M17 14h7m2 0h9M17 19h11m2 0h5"/></g><path d="M25 25h21v21H25Z" fill="#fff"/><path d="M35.500 42v-6m0 0c0-3-5-2-5-7m5 7c0-3 5-2 5-7m-7.500 2 -2.500-2.500-2.500 2.500m10 0 2.500-2.500 2.500 2.500" fill="none" stroke="#2f6bd8" stroke-width="2"/></svg>`,
+    verify: `<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="26" cy="26" r="17" fill="#7cc4fd"/><path d="M3 2h33v26a16.500 16.500 0 0 1-33 0Z" fill="#063984"/><path d="M11 6v26M19 6v32M28 6v26" stroke="#2f6bd8" stroke-width="1.600"/><rect x="8" y="11" width="6" height="5" rx="1" fill="#fff"/><rect x="25" y="9" width="6" height="5" rx="1" fill="#fff"/><path d="m30 33 8 8" stroke="#fff" stroke-width="4"/><circle cx="22" cy="25" r="9.500" fill="#7cc4fd" stroke="#fff" stroke-width="3"/><path d="m18 25 3 3 5-6" fill="none" stroke="#063984" stroke-width="2.200"/></svg>`,
+    recover: `<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="21" cy="23" r="18.500" fill="#fff" stroke="#7cc4fd" stroke-width="3"/><circle cx="21" cy="23" r="13.500" fill="#063984"/><circle cx="21" cy="23" r="8.500" fill="#2f6bd8"/><path d="M17.500 18.500h7M17.500 21.500h7M17.500 18.500h2.500a3 3 0 0 1 0 6h-2.500l5 4.500" fill="none" stroke="#fff" stroke-width="1.500"/><path d="m20 1 5 4-5 4" fill="none" stroke="#fff" stroke-width="2.500"/><rect x="25" y="26" width="20" height="20" rx="2" fill="#fff"/><path d="m30 36 4 4 7-8" fill="none" stroke="#2f6bd8" stroke-width="2.600"/></svg>`
+  };
+})();
+const rs = (n) => '₹' + Number(n).toLocaleString('en-IN');
+const f2 = (n) => '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const SAMPLE = '3 carton toota tha 3000, TDS 2000 kaata, baaki Diwali scheme Ramesh ji bole the.';
+const SHORT = 8000, LIMIT = 5000, ORDER = ['case', 'claims', 'review', 'ledger'], NAMES = { a: 'Accept', r: 'Recover', p: 'Needs proof' };
+const BASE = { damage: 'Damage', tds: 'TDS', scheme: 'Scheme' };
+const QUOTE = { damage: '3 carton toota tha 3000', tds: 'TDS 2000 kaata', scheme: 'baaki Diwali scheme Ramesh ji bole the' };
+const URL_ = 'pay.example/gt-1042';
+const CHECKS = {
+  damage: ['Delivery note: 2 broken × ₹1,000 = ₹2,000. The buyer claimed 3.'],
+  tds: ['Bought from you: ₹11.4 lakh (gate: ₹50 lakh)', 'Turnover last year: ₹4.2 crore (gate: ₹10 crore)', 'Below both gates, so no TDS is due. Even 0.1% of ₹71,186.44 (ex-GST) is only ₹71.19. The buyer cut ~28× that.', 'If the profile is missing, ask before recovering.'],
+  scheme: ['No scheme is recorded for this buyer or invoice. Ask for it in writing.']
+};
+const freshClaims = () => [
+  { id: 'damage', type: 'Damage', amt: 3000, a: 2000, r: 1000, p: 0 },
+  { id: 'tds', type: 'TDS', amt: 2000, a: 0, r: 2000, p: 0 },
+  { id: 'scheme', type: 'Scheme', amt: 3000, a: 0, r: 0, p: 3000 }];
+// reach: furthest step opened. pay: '' | 'opening' | 'processing' | 'paid'
+const fresh = () => ({ view: 'queue', reach: 0, held: false, sentAt: '', paidAt: '', pay: '', claims: freshClaims(), reply: null, f: { id: '', buyer: '', status: 'All' }, q: { id: '', buyer: '', status: 'All' } });
+let s = fresh(), run = 0;
+
+// ---- money
+const isTds = (c) => c.type === 'TDS';
+const calc = (cs) => {
+  const sum = (k, f = () => true) => cs.filter(f).reduce((t, c) => t + c[k], 0);
+  const A = sum('a'), R = sum('r'), P = sum('p'), cn = sum('a', (c) => !isTds(c)), tds = sum('a', isTds);
+  const taxable = Math.round(cn / 1.18 * 100) / 100, gst = Math.round((cn - taxable) * 100) / 100;
+  const gap = A + R + P - SHORT, ok = gap === 0 && cs.every((c) => c.a + c.r + c.p === c.amt);
+  return { A, R, P, cn, tds, taxable, gst, gap, ok, over: cn > LIMIT,
+    guard: gap < 0 ? rs(-gap) + ' unaccounted' : gap > 0 ? rs(gap) + ' over the ₹8,000' : ok ? 'All ₹8,000 accounted for' : 'Total is right, but a claim doesn’t add up' };
+};
+const same = (c) => { const f = freshClaims().find((d) => d.id === c.id); return ['a', 'r', 'p', 'type'].every((k) => f[k] === c[k]); };
+const draft = (cs, R) => 'Namaste Gupta ji,\n₹76,000 mil gaya, dhanyavaad. ₹8,000 ka hisaab:\n\n' + cs.map((c) => {
+  const why = c.type !== BASE[c.id] ? '' : c.id === 'damage' && c.a === 2000 ? 'delivery note mein 2 carton toote hain. '
+    : c.id === 'tds' && c.r ? 'is saal ki kharid ₹50 lakh se kam hai, isliye TDS nahi banta. '
+    : c.id === 'scheme' && c.p ? 'humein iska record nahi mila. ' : '';
+  const b = [];
+  if (c.a) b.push(isTds(c) ? rs(c.a) + ' TDS maan liya.' : rs(c.a) + ' ka credit note bana rahe hain.');
+  if (c.r) b.push(rs(c.r) + ' baaki hai.');
+  if (c.p) b.push(rs(c.p) + ' ke liye ' + (c.type === 'Scheme' ? 'Ramesh ji ka message ya scheme letter' : isTds(c) ? 'TDS certificate' : 'proof') + ' bhej dijiye.');
+  return c.type + ' (' + rs(c.amt) + '): ' + why + b.join(' ');
+}).join('\n') + (R ? '\n\nAbhi ' + rs(R) + ' is link se bhej dijiye: ' + URL_ : '') + '\n\nKoi baat galat lage to bataiye.';
+const clock = () => new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+
+// ---- screens
+const head = (t, sub, right = '') => `<div class="row sb"><div><h1>${t}</h1><p style="color:var(--mute)">${sub}</p></div>${right}</div>`;
+const tour = '<button class="lk" data-do="tour">' + ic('lightbulb') + 'Need help? Take a tour</button>';
+// Reviewer guide: opened from the tour, follows along from screen to screen until it is closed.
+let scopeOpen = false;
+const guide = () => {
+  if (!s.guide) return '';
+  const m = calc(s.claims), paid = s.pay === 'paid', G = {
+    queue: s.sentAt ? ['You approved the Gupta Traders case, so its status here has changed.', 'Click <b>View ledger</b>, or <b>Restart demo</b> to try other verdicts.', 'The Recoveries tab lists the payment link.', '']
+      : s.held ? ['You put the Gupta Traders case on hold. Nothing was sent.', 'Click <b>Open again</b> to pick it up.', 'Your verdicts are still there.', '']
+      : ['Gupta Traders paid ₹8,000 less than the invoice. That alone opened a case and pulled in the buyer’s WhatsApp reply.', 'Click <b>Open case</b> on #GT-1042.', 'Nobody typed or pasted anything. The other three rows show cases on hold or waiting.', 'the payment alert and the WhatsApp reply'],
+    case: ['The buyer replied to the WhatsApp message that carried this invoice’s payment link, so the reply is already tied to #GT-1042. It gives three reasons in one line of Hinglish.', 'Click <b>Resolve the ₹8,000</b>.', 'The last reason has no amount, so it has to be worked out from the rest.', 'the invoice link and the reply on WhatsApp'],
+    claims: ['AI split the message into three claims and quoted the buyer. Rules and records then checked each one and suggested a verdict.', 'Change any verdict or amount if you like, then click <b>Continue to Review</b>.', 'Totals update as you type. Continue stays locked until all ₹8,000 is accounted for.', 'the AI reading. The totals are live'],
+    review: ['The reply and next steps are drafted from your verdicts. It all waits here for ' + (m.over ? 'the owner’s' : 'your') + ' approval.', 'Edit the reply if you like, then click <b>' + (m.over ? 'Approve as owner (demo)' : 'Approve &amp; act') + '</b>.', (m.over ? 'The credit note is above the ₹5,000 limit, so it needs the owner.' : 'Nothing has been sent yet.') + (m.R ? ' The payment link asks only for the part to recover.' : ''), (m.over ? 'owner approval and sending' : 'sending') + '. No real message goes out'],
+    ledger: paid ? ['The buyer paid, and the payment was matched to the invoice.', 'Click <b>Restart demo</b> to try different verdicts.', 'The green bar says what is still to do.', 'the payment']
+      : ['You approved, so the reply went out. Each part of the ₹8,000 is now tracked on its own.', m.R ? 'Click <b>Simulate buyer pays</b> to play the buyer.' : 'Click <b>Restart demo</b> to try different verdicts.', m.R ? 'The link counts as pending, not recovered, until the buyer pays.' : 'Each part stays open until its own proof or note is in.', 'sending' + (m.R ? ' and the payment' : '')]
+  }[s.view];
+  if (!G) return '';
+  const n = ['queue', ...ORDER].indexOf(s.view) + 1;
+  return `<aside id="guide" aria-label="Demo guide"><div class="gt"><span>${ic('lightbulb')}Step ${n} of 5</span><button data-do="guideOff" aria-label="Close guide">${ic('x')}</button></div><div class="gc">${['What is happening', 'What to do', 'What to look for'].map((t, i) => `<div><h3>${t}</h3><p>${G[i]}</p></div>`).join('')}</div>${G[3] ? `<small>Simulated in this demo: ${G[3]}.</small>` : ''}<details id="scope"${scopeOpen ? ' open' : ''}><summary>What is live and what is mocked</summary><div><p><b>Live:</b> edits, splits, totals and GST math</p><p><b>Mocked:</b> payment alert, WhatsApp link and reply, AI reading, sending and payment</p><p><b>Previewed:</b> owner approval above the ₹5,000 limit, log and the other three rows</p><p><b>Matching:</b> a reply to the invoice link belongs to that invoice. Any other message would be matched by the buyer’s number, amount and timing. Pasting is the last resort.</p></div></details></aside>`;
+};
+const panel = (tabs, right, body, strip = '') => `<section class="panel"><div class="pt"><div class="tabrow">${tabs}</div><div class="pr">${right}</div></div>${strip}${guide()}<div class="pb">${body}</div></section>`;
+// What has happened on this case by itself, and where it waits for the merchant.
+const activity = () => {
+  const split = s.reach > 0, over = calc(s.claims).over, steps = [['Invoice partially paid', 1], ['Reply pulled from WhatsApp', 1], split ? ['Split into 3 claims and checked', 1] : ['Split into claims', 2], s.sentAt ? [(over ? 'Approved as owner at ' : 'Approved by you at ') + s.sentAt, 1] : split ? [over ? 'Waiting for owner approval' : 'Waiting for your approval', 2] : ['Your approval', 0]];
+  return `<div class="act"><b>Activity</b><ol>${steps.map(([t, d]) => `<li class="${['', 'ok', 'now'][d]}"><span class="dot">${d === 1 ? ic('check') : ''}</span>${t}</li>`).join('')}</ol></div>`;
+};
+const casePanel = (body) => panel(ORDER.map((k, i) => {
+  const t = ['The case', 'Claims', 'Review', 'Ledger'][i];
+  return k === s.view ? `<span class="on" aria-current="step">${t}</span>` : !s.sentAt && i <= s.reach ? `<button data-go="${k}">${t}</button>` : `<span class="no">${t}</span>`; }).join(''),
+  `<button class="lk" data-do="queue">${ic('arrow-left')}Back to Short Payments</button>${s.sentAt ? '<button class="lk" data-do="restart">Restart demo</button>' : tour}`, body, activity());
+const LISTS = [['queue', 'Short Payments'], ['recoveries', 'Recoveries']];
+const listPanel = (body) => panel(LISTS.map(([k, t]) => k === s.view ? `<span class="on" aria-current="page">${t}</span>` : `<button data-go="${k}">${t}</button>`).join(''),
+  tour + (s.sentAt || s.held ? '<button class="lk" data-do="restart">Restart demo</button>' : ''), body);
+const gtRow = () => {
+  const m = calc(s.claims), paid = s.pay === 'paid';
+  const kind = paid ? 'Recovered' : m.R ? 'Pending recovery' : m.P ? 'On hold' : 'Accepted';
+  const text = m.R ? rs(m.R) + (paid ? ' recovered' : ' pending recovery') : m.A ? rs(m.A) + ' accepted' : '';
+  return s.sentAt ? { kind, tone: m.R && !paid ? 'u' : 'g', act: 'View ledger', text, hold: m.P ? rs(m.P) + ' on hold' : '' }
+    : s.held ? { kind: 'On hold', tone: 'y', act: 'Open again', text: 'Held by you. Nothing sent.' } : { kind: 'Open', tone: 'u', act: 'Open case', text: 'Pulled from WhatsApp' };
+};
+const TOUR = ['tour', 'tour-benefits'];
+const slide = (cls, body) => `<section class="slide ${cls}">${body}</section><div class="dots">${TOUR.map((k, i) => `<button data-go="${k}" aria-label="Slide ${i + 1} of 2"${k === s.view ? ' aria-current="true"' : ''}></button>`).join('')}</div><button class="skip" data-do="skip">Skip</button>`;
+const V = {
+  tour() {
+    return [slide('intro', `<div class="art">${ART.scene}</div><div class="say"><p class="by">Razorpay</p><h1>Short-Pay Resolver</h1>
+<p class="lead">Settle short-paid invoices by splitting the buyer’s message into clear claims. Accept, recover or ask for proof on each one.</p>
+<ul><li>Buyer messages pulled from WhatsApp</li><li>Every claim checked against your records</li><li>Nothing is sent until you approve</li></ul>
+<button class="cta" data-go="tour-benefits">Read More ${ic('arrow-right')}</button></div>`)];
+  },
+  'tour-benefits'() {
+    const cards = [['split', 'Split Claims on demand', 'Break one buyer message into separate damage, TDS and scheme claims. Every claim shows the buyer’s own words next to the amount.'],
+      ['verify', 'Check Every Claim', 'Compare each claim with delivery notes, tax rules and scheme records. Change any verdict or split before you continue.'],
+      ['recover', 'Easy Recovery', 'Send a payment link for only the part to recover. Track what is recovered, credited or on hold in one place.']];
+    return [slide('great', `<h1>What makes Short-Pay Resolver great?</h1><div class="perks">${cards.map(([k, t, x]) => `<div>${ART[k]}<h2>${t}</h2><p>${x}</p></div>`).join('')}</div>
+<div class="nav2"><button class="back" data-go="tour">${ic('arrow-left')}Back</button><button class="cta" data-do="guideOn">Get Started</button></div>`)];
+  },
+  queue() {
+    const g = gtRow(), f = s.f, q = s.q, hit = (id, buyer, kind) => id.toLowerCase().includes(q.id.trim().toLowerCase()) && buyer.toLowerCase().includes(q.buyer.trim().toLowerCase()) && (q.status === 'All' || q.status === kind);
+    const rows = [['#SL-1039', 'Shree Laxmi Mart', 4500, 'No message, paste message', 'Open'], ['#KE-1035', 'Kaveri Enterprises', 1200, 'Held: negation check (preview)', 'On hold'], ['#BD-1031', 'Balaji Distributors', 12500, 'Owner approval > ₹5,000 (preview)', 'On hold']].filter((r) => hit(r[0], r[1], r[4]));
+    const gt = hit('#GT-1042', 'Gupta Traders', g.kind), n = rows.length + (gt ? 1 : 0);
+    const field = (k, l) => `<label for="q-${k}">${l}<input id="q-${k}" data-q="${k}" autocomplete="off" spellcheck="false"></label>`;
+    return [listPanel(`<h1 class="vh">Short Payments</h1><form class="flt" id="flt">${field('id', 'Invoice Id')}${field('buyer', 'Buyer Name')}<label for="q-status">Status<select id="q-status" data-q="status">${['All', 'Open', 'On hold', 'Pending recovery', 'Recovered', 'Accepted'].map((t) => `<option${t === f.status ? ' selected' : ''}>${t}</option>`).join('')}</select></label><div class="fb"><button class="s" id="go">Search</button><button type="button" data-do="clear">Clear</button></div></form>
+<div class="t"><table><thead><tr><th>Invoice Id</th><th>Buyer Name</th><th class="num">Short By</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+${gt ? `<tr class="go" data-do="open"><td><span class="id">#GT-1042</span></td><td>Gupta Traders</td><td class="num">₹8,000</td><td>${g.text ? `<span class="chip ${g.tone}">${g.text}</span>` : ''}${g.hold ? ` <span class="chip y">${g.hold}</span>` : ''}</td><td><button class="btn p" id="open">${g.act}</button></td></tr>` : ''}
+${rows.map((r) => `<tr class="off"><td><span class="id">${r[0]}</span></td><td>${r[1]}</td><td class="num">${rs(r[2])}</td><td><span class="chip${r[4] === 'On hold' ? ' y' : ''}">${r[3]}</span></td><td></td></tr>`).join('')}</tbody></table>
+${n ? '' : '<p class="none">No short payments match this search.</p>'}</div>
+<p class="sm">Gupta Traders opens in this demo. The other three rows preview states the product would handle.</p>`)];
+  },
+  recoveries() {
+    const m = calc(s.claims), paid = s.pay === 'paid', any = s.sentAt && m.R;
+    return [listPanel(`<h1 class="vh">Recoveries</h1><div class="t"><table><thead><tr><th>Payment Link Id</th><th>Buyer Name</th><th>Invoice Id</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>
+${any ? `<tr class="go" data-do="open"><td><button class="lk id" id="plink">plink_demo1042</button></td><td>Gupta Traders</td><td>#GT-1042</td><td class="num">${rs(m.R)}</td><td><span class="chip ${paid ? 'g' : 'u'}">${paid ? 'Paid' : 'Sent'}</span></td></tr>` : ''}</tbody></table>
+${any ? '' : '<p class="none">There are no recoveries yet.<br>Approve a case to send its payment link.</p>'}</div>`)];
+  },
+  case() {
+    return [casePanel(head('Gupta Traders paid ₹8,000 less', 'Invoice #GT-1042') + `
+<div class="two"><div class="card col"><div class="row sb"><h2>Invoice</h2><span class="chip y">Partially paid</span></div><div><p>Short by</p><p class="big">₹8,000</p></div>
+<dl><div><dt>Due</dt><dd>₹84,000</dd></div><div><dt>Paid</dt><dd>₹76,000</dd></div><div><dt><b>Short</b></dt><dd><b>₹8,000</b></dd></div></dl><p class="sm">Prices include 18% GST.</p></div>
+<div class="card col"><div class="row sb"><h2>Buyer’s message</h2><span class="chip g">WhatsApp reply to invoice #GT-1042</span></div><p class="sm">Gupta Traders replied to the message that carried this invoice’s payment link.</p><p class="msg" lang="hi-Latn">${SAMPLE}</p>
+<div class="row sb"><p class="sm" style="flex:1 1 220px">AI splits the message into claims. Rules and your records check each one.</p><button class="btn p" id="resolve" data-do="resolve">Resolve the ₹8,000</button></div></div></div>`)];
+  },
+  claims() {
+    const m = calc(s.claims);
+    return [casePanel(head('Three claims make up the ₹8,000', 'Tap a verdict to give it the whole claim, or type a split.') + `<div class="three">${s.claims.map((c, i) => {
+      const moved = c.type !== BASE[c.id], d = c.a + c.r + c.p - c.amt;
+      const src = moved ? 'No record' : { damage: 'Delivery note', tds: 'Tax rule, buyer profile', scheme: 'No record' }[c.id];
+      const lines = moved ? ['You changed the reason to ' + c.type.toLowerCase() + '. Nothing on file supports it yet, so it moved to Needs proof.'] : CHECKS[c.id];
+      return `<article class="card claim"><div class="row sb"><h2>${i + 1}. ${c.type}</h2><h2>${rs(c.amt)}</h2></div>
+<div class="row"><span class="chip u">AI read</span><small>${c.id === 'scheme' ? 'Scheme, amount inferred (the rest)' : BASE[c.id] + ', amount stated'}</small></div><p class="q">“${QUOTE[c.id]}”</p><hr>
+<div class="row"><span class="chip g">Rule / record check</span><small>${src}</small></div><div class="r">${lines.map((t) => `<p>${t}</p>`).join('')}</div>${c.id === 'tds' && !moved ? '<p class="note">Buyer applied a wrong rate on a goods invoice.</p>' : ''}
+<div class="end"><hr><small><b>${same(c) ? 'Suggested verdict' : 'Your verdict'}</b></small><div class="v">${['a', 'r', 'p'].map((k) => `<div class="${c[k] ? k : ''}"><button data-all="${c.id},${k}" id="b-${c.id}-${k}" aria-label="${NAMES[k]} the whole ${c.type} claim">${NAMES[k]}</button><label>₹<input id="f-${c.id}-${k}" data-f="${c.id},${k}" inputmode="numeric" autocomplete="off" maxlength="6" value="${c[k]}" aria-label="${NAMES[k]} amount for ${c.type}, in rupees"></label></div>`).join('')}</div>
+${d ? `<p class="err">${rs(Math.abs(d))}${d < 0 ? ' of this claim is unaccounted' : ' more than this claim'}</p>` : ''}
+<label class="why">Reason<select id="t-${c.id}" data-type="${c.id}">${['Damage', 'TDS', 'Scheme', 'Short quantity', 'Rate difference', 'Freight'].map((t) => `<option${t === c.type ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div></article>`; }).join('')}</div>`),
+    `<div class="row sb"><div class="tot">${[['Accept', m.A, 'green'], ['Recover', m.R, 'bluefg'], ['Needs proof', m.P, 'amber']].map(([l, v, c]) => `<div><small>${l}</small><p style="color:var(--${c})">${rs(v)}</p></div>`).join('')}</div>
+<div class="row" style="gap:8px 20px"><b id="guard" role="status" style="color:var(--${m.ok ? 'green' : 'red'})">${m.guard}</b><button class="lk" data-do="reset">Reset to suggestion</button><button class="btn p" id="cont" data-do="review"${m.ok ? '' : ' disabled'}>Continue to Review</button></div></div>`];
+  },
+  review() {
+    const m = calc(s.claims), plan = [];
+    if (m.R) plan.push(['Send a payment link', m.R, 'Only the part to recover, tied to #GT-1042.']);
+    if (m.cn) plan.push(['Draft a credit note', m.cn, 'You export it to your billing software.']);
+    if (m.tds) plan.push(['Accept the TDS', m.tds, 'Match it with the buyer’s certificate.']);
+    if (m.P) plan.push(['Ask for proof', m.P, 'This part stays on hold, with a 48-hour reminder.']);
+    return [casePanel(head('Review the reply before anything goes out', 'Gupta Traders, invoice #GT-1042') + `
+<div class="two r"><div class="card col"><div><h2><label for="reply">Reply to Gupta Traders</label></h2><p class="sm">Drafted from your verdicts. Edit anything. Changing a verdict rewrites this draft.</p></div><textarea class="r" id="reply" spellcheck="false"></textarea></div>
+<div class="card col"><h2>When you approve</h2><dl>${plan.map((p) => `<div><dt><b>${p[0]}</b><br><small>${p[2]}</small></dt><dd><b>${rs(p[1])}</b></dd></div>`).join('')}</dl>
+<p class="${m.over ? 'note' : 'sm'}">${m.cn ? `You are giving up ${rs(m.cn)} as a credit note, ${m.over ? 'above' : 'within'} your ${rs(LIMIT)} limit${m.over ? '. The owner has to approve this. In this demo, you can approve as the owner.' : ' (preview).'}` : 'There is no credit note, so you are not giving up any money.'}</p>${m.tds ? `<p class="sm">The ${rs(m.tds)} TDS is not counted as given up. It is a tax credit you can claim once the buyer’s certificate matches.</p>` : ''}</div></div>`),
+    `<div class="row sb"><b>${m.over ? 'Nothing sends until the owner approves.' : 'Nothing sends until you approve.'}</b><div class="row"><button class="btn" data-do="hold">Stop / Hold for later</button><button class="btn p" id="approve" data-do="approve">${m.over ? 'Approve as owner (demo)' : 'Approve &amp; act'}</button></div></div>`];
+  },
+  ledger() {
+    const m = calc(s.claims), paid = s.pay === 'paid', parts = [];
+    if (m.R) parts.push(paid ? ['Recovered', 'g', m.R, 'Paid by the buyer. This part is closed.'] : ['Pending recovery', 'u', m.R, 'Link sent. Not recovered until the buyer pays.']);
+    if (m.cn) parts.push(['Credited (note pending)', '', m.cn, 'Closes when the credit note is issued.']);
+    if (m.tds) parts.push(['TDS accepted', '', m.tds, 'Closes when the certificate matches.']);
+    if (m.P) parts.push(['On hold (needs proof)', 'y', m.P, 'You decide when proof arrives.']);
+    const left = [m.cn && 'export the ' + rs(m.cn) + ' credit note', m.tds && 'match the TDS certificate', m.P && 'get proof for ' + rs(m.P)].filter(Boolean).join(' and ');
+    const tl = [['Link sent to Gupta Traders', s.sentAt, 1], ['Buyer opened the link', '', s.pay && s.pay !== 'opening' ? 1 : s.pay ? 2 : 0], [s.pay === 'processing' ? 'Processing ' + rs(m.R) + ' by UPI' : 'Payment received', s.paidAt, paid ? 1 : s.pay === 'processing' ? 2 : 0], ['Settles to your bank', '2 working days after payment', 0]];
+    const need = s.claims.filter((c) => c.p).map((c) => c.type === 'Scheme' ? 'scheme letter or message' : isTds(c) ? 'TDS certificate' : c.type.toLowerCase() + ' proof').join(', ');
+    return [casePanel(head(m.R ? (paid ? 'Recovered ' : 'Pending recovery ') + rs(m.R) : m.P ? 'On hold ' + rs(m.P) : 'Accepted ' + rs(m.A), 'Gupta Traders, invoice #GT-1042')
++ (paid ? `<div class="done">${ic('circle-check')}<p><b>${rs(m.R)} collected and matched to #GT-1042.</b>${left ? ' Still to do: ' + left + '.' : ' Nothing left to do on this invoice.'}</p></div>` : '') + `
+<div class="card split" style="padding:0">${parts.map((p) => `<div><span class="chip ${p[1]}">${p[0]}</span><p class="big">${rs(p[2])}</p><p class="sm">${p[3]}</p></div>`).join('')}</div>
+<div class="led">${m.R ? `<div class="card col"><div class="row sb"><h2>Payment link</h2><span class="chip ${paid ? 'g' : 'u'}">${paid ? 'Paid' : 'Sent'}</span></div><ol class="tl" aria-live="polite">${tl.map(([t, w, d]) => `<li class="${['', 'ok', 'now'][d]}"><span class="dot">${d === 1 ? ic('check') : d === 2 ? '<span class="spin"></span>' : ''}</span><span>${t}${w ? `<br><small>${w}</small>` : ''}</span></li>`).join('')}</ol>
+${paid ? '<button class="btn" data-do="receipt">View receipt</button>' : `<button class="btn p" id="pay" data-do="pay"${s.pay ? ' aria-busy="true"' : ''}>${s.pay ? '<span class="spin"></span>' + (s.pay === 'opening' ? 'Buyer is opening the link' : 'Processing payment') : 'Simulate buyer pays ' + rs(m.R)}</button><p class="sm">You are playing the buyer here. A real payment can take hours or days.</p>`}
+<p class="code">notes: ref #GT-1042 / linked plink_demo1042<br>The invoice’s own amounts are not changed.</p></div>` : ''}
+${m.cn ? `<div class="card col"><div class="row sb"><h2>Credit note</h2><span class="chip">Draft</span></div><dl><div><dt>Taxable value</dt><dd>${f2(m.taxable)}</dd></div><div><dt>GST at 18%</dt><dd>${f2(m.gst)}</dd></div><div><dt><b>Total, GST included</b></dt><dd><b>${f2(m.cn)}</b></dd></div></dl><button class="btn" id="copy" data-do="copy">Copy details for billing software</button><p class="sm">Draft for export. Buyer ITC reversal required for seller’s GST reduction.</p></div>` : ''}
+${m.tds ? `<div class="card col"><h2>TDS accepted</h2><p>Match ${rs(m.tds)} with the buyer’s TDS certificate. It needs no credit note.</p></div>` : ''}
+${m.P ? `<div class="card col"><div class="row sb"><h2>Waiting for proof</h2><span class="chip y">On hold</span></div><p>Asked the buyer for: ${need}.</p><p>Reminder goes to the buyer in 48 hours.</p><p class="sm">Attach proof later (preview)</p></div>` : ''}</div>
+<p class="sm">Log (preview): Started when the invoice was partially paid. Reply to the invoice link pulled from WhatsApp. AI split the message into 3 claims. You ${s.claims.every(same) ? 'kept the suggested verdicts' : 'changed the suggested verdicts'}${s.reply === null ? '' : ', edited the reply'} and approved ${m.over ? 'as the owner (demo) ' : ''}at ${s.sentAt}.${m.R ? ' Link sent.' : ''}${paid ? ' Buyer paid at ' + s.paidAt + '.' : ''}</p>`)];
+  }
+};
+
+// ---- draw. Focus and cursor survive a redraw so typing a split feels continuous.
+let shown = '';
+const draw = () => {
+  const act = document.activeElement, id = act && act.id, pos = act && act.matches('input') ? act.selectionStart : null, moved = shown !== s.view;
+  const [html, bar = ''] = V[s.view]();
+  $('#view').innerHTML = html; $('#bar').innerHTML = bar; document.body.classList.toggle('bar', !!bar); document.body.classList.toggle('inner', ORDER.includes(s.view)); document.body.classList.remove('nav');
+  document.querySelectorAll('[data-q]').forEach((e) => { e.value = s.f[e.dataset.q]; });
+  if ($('#reply')) $('#reply').value = s.reply ?? draft(s.claims, calc(s.claims).R);
+  if (moved) { shown = s.view; $('#view').scrollTop = 0; $('#view').classList.remove('enter'); void $('#view').offsetWidth; $('#view').classList.add('enter'); if (id) $('#view').focus({ preventScroll: true }); }
+  else if (id && document.getElementById(id)) { const e = document.getElementById(id); e.focus({ preventScroll: true }); if (pos !== null) e.setSelectionRange(pos, pos); }
+};
+// Browser Back works too: each screen is a #name.
+const allowed = (v) => {
+  if (!ORDER.includes(v)) return ['recoveries', 'tour', 'tour-benefits'].includes(v) ? v : 'queue';
+  if (s.sentAt) return 'ledger';
+  return v !== 'ledger' && ORDER.indexOf(v) <= s.reach && s.reach >= 0 && (shown || s.reach) ? v : 'queue';
+};
+const go = (v) => { run++; if (s.pay && s.pay !== 'paid') s.pay = ''; s.view = v; if (ORDER.includes(v)) s.reach = Math.max(s.reach, ORDER.indexOf(v)); draw(); if (location.hash.slice(1) !== v) location.hash = v; };
+addEventListener('hashchange', () => { const v = allowed(location.hash.slice(1) || 'queue'); if (v !== s.view) go(v); });
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let tt; const toast = (t, neutral) => { $('#toast').classList.toggle('hold', !!neutral); $('#toast').innerHTML = (neutral ? '' : ic('circle-check')) + '<span></span>'; $('#toast span').textContent = t; $('#toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('#toast').classList.remove('on'), 3600); };
+const busy = (b, t) => { b.setAttribute('aria-busy', 'true'); b.innerHTML = '<span class="spin"></span>' + t; };
+const receipt = () => {
+  const m = calc(s.claims), d = $('#dlg'); d.className = '';
+  d.innerHTML = `<div class="rc"><div class="tick">${ic('check')}</div><p class="big">${rs(m.R)} collected</p><p>Payment link paid and matched to #GT-1042</p>
+<dl><div><dt>From</dt><dd>Gupta Traders</dd></div><div><dt>Method</dt><dd>UPI</dd></div><div><dt>Time</dt><dd>Today, ${s.paidAt}</dd></div><div><dt>Payment ID</dt><dd>pay_demo1042</dd></div><div><dt>Reaches your bank</dt><dd>In 2 working days</dd></div></dl>
+<button class="btn p" data-do="close">Done</button><p class="sm" style="margin-top:12px">Demo payment. No real money moved.</p></div>`;
+  d.showModal();
+};
+const DO = {
+  queue: () => go('queue'),
+  open: () => { s.held = false; go(s.sentAt ? 'ledger' : 'case'); },
+  async resolve(b) { if (b.ariaBusy === 'true') return; const n = ++run; $('.act .now .dot').innerHTML = '<span class="spin"></span>'; busy(b, 'Reading the message'); await wait(800); if (n !== run) return; busy(b, 'Checking your records'); await wait(800); if (n === run) go('claims'); },
+  reset: () => { s.claims = freshClaims(); s.reply = null; draw(); },
+  review: () => { if (calc(s.claims).ok) go('review'); },
+  hold: () => { s.held = true; go('queue'); toast('Gupta Traders is on hold. Nothing was sent.', true); },
+  async approve(b) {
+    if (b.ariaBusy === 'true') return; const n = ++run, m = calc(s.claims);
+    for (const t of [m.R && 'Creating the payment link', 'Sending the reply', m.cn && 'Drafting the credit note'].filter(Boolean)) { busy(b, t); await wait(650); if (n !== run) return; }
+    s.sentAt = clock(); go('ledger'); toast(m.R ? 'Reply and ' + rs(m.R) + ' payment link sent' : 'Reply sent');
+  },
+  async pay() {
+    if (s.pay) return; $("#toast").classList.remove("on"); const n = ++run, on = () => n === run;
+    s.pay = 'opening'; draw(); await wait(1000); if (!on()) return;
+    s.pay = 'processing'; draw(); await wait(1600); if (!on()) return;
+    s.pay = 'paid'; s.paidAt = clock(); draw(); receipt();
+  },
+  receipt, close: () => $('#dlg').close(),
+  async copy(b) {
+    const m = calc(s.claims);
+    try { await navigator.clipboard.writeText(`Credit note (draft)\nBuyer: Gupta Traders\nAgainst invoice: #GT-1042\nTaxable value: ${f2(m.taxable)}\nGST at 18%: ${f2(m.gst)}\nTotal: ${f2(m.cn)}`); toast('Credit note details copied'); }
+    catch (e) { b.textContent = 'Copy is blocked in this browser'; }
+  },
+  menu: () => document.body.classList.toggle('nav'),
+  clear: () => { s.f = fresh().f; s.q = fresh().q; draw(); },
+  tour() { if (!TOUR.includes(s.view)) s.from = s.view; go('tour'); },
+  guideOn: () => { s.guide = true; go('queue'); },
+  guideOff: () => { s.guide = false; draw(); },
+  skip: () => go(allowed(s.from || 'queue')),
+  restart: () => { const v = s.view, g = s.guide; s = fresh(); s.view = v; s.guide = g; go('queue'); }
+};
+addEventListener('click', (e) => {
+  const t = e.target.closest('[data-do],[data-go],[data-all]');
+  if (!t || t.disabled) return;
+  if (t.dataset.go) return go(t.dataset.go);
+  if (t.dataset.all) { const [id, k] = t.dataset.all.split(','), c = s.claims.find((x) => x.id === id); Object.assign(c, { a: 0, r: 0, p: 0, [k]: c.amt }); s.reply = null; return draw(); }
+  DO[t.dataset.do](t);
+});
+addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.id === 'reply') s.reply = t.value;
+  if (t.dataset.q) s.f[t.dataset.q] = t.value;
+  if (t.dataset.f) { const [id, k] = t.dataset.f.split(','); s.claims.find((x) => x.id === id)[k] = Number(t.value.replace(/\D/g, '')) || 0; s.reply = null; draw(); }
+});
+addEventListener('submit', (e) => { e.preventDefault(); s.q = { ...s.f }; draw(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { document.body.classList.remove('nav'); } });
+addEventListener('toggle', (e) => { if (e.target.id === 'scope') scopeOpen = e.target.open; }, true);
+addEventListener('focusin', (e) => { if (e.target.dataset.f && e.target.value === '0') e.target.select(); });
+addEventListener('change', (e) => {
+  const id = e.target.dataset.type; if (!id) return;
+  const c = s.claims.find((x) => x.id === id), f = freshClaims().find((x) => x.id === id);
+  Object.assign(c, e.target.value === f.type ? f : { type: e.target.value, a: 0, r: 0, p: c.amt }); s.reply = null; draw();
+});
+if (location.hash === '#recoveries') s.view = 'recoveries';
+else if (location.hash && location.hash !== '#queue') history.replaceState(null, '', '#queue');
+draw();
+}
+</script>
+</body>
+</html>
